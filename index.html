@@ -43,7 +43,7 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;b
 </nav>
 
 <style>
-main{max-width:720px;margin:0 auto;padding:18px max(4vw,12px) calc(48px + env(safe-area-inset-bottom))}
+main{max-width:720px;margin:0 auto;padding:14px max(4vw,12px) calc(96px + env(safe-area-inset-bottom))}
 .opts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .chip{border:2px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;min-height:40px;font-size:14px;font-weight:700}
 .chip[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#2b1a14}
@@ -71,6 +71,12 @@ input[type=search]{width:100%;font-size:16px;padding:12px 14px;border-radius:14p
 .list li b{font-family:"Nunito",sans-serif}
 .list li span{color:var(--mute);text-align:end}
 .empty{text-align:center;color:var(--mute);padding:30px 10px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px max(4vw,12px) calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.bar>*{max-width:696px;margin:0 auto}
+.bar .next{margin-top:0;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+[hidden]{display:none!important}
+.fb{scroll-margin-bottom:96px}
+@media(max-width:600px){header{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:46px}header h1{font-size:22px}header p{font-size:12px}.card{padding:20px 16px 16px;min-height:130px}.opts{margin-bottom:8px}}
 .card.flip{width:100%;border-left:0;border-right:0;border-bottom:0;cursor:pointer;margin-bottom:4px}
 .hint{font-size:13px;color:var(--mute);text-align:center;margin-top:10px}
 @media(max-width:420px){.choices button{font-size:16px}}
@@ -472,9 +478,9 @@ const chips=(name,opts,val)=>`<div class="opts">${opts.map(([v,l])=>`<button cla
 function cardHTML(q){
   const head=`<div class="card"><div class="q ${q.sm?'sm':''}">${q.html?q.q:esc(q.q)}</div><div class="sub">${q.sub}</div></div>`;
   if(q.kind==='p6')return head+`<div class="fb" id="fb"><b>${esc(q.ans)}</b><br>${esc(q.ja)}</div>
-   <button class="next" id="reveal">答えを見る</button><div class="row2" id="self" hidden><button class="next ghost" data-self="0">もう一度</button><button class="next" data-self="1">書けた！</button></div>`;
+   <div class="bar"><button class="next" id="reveal">答えを見る</button><div class="row2" id="self" hidden><button class="next ghost" data-self="0">もう一度</button><button class="next" data-self="1">書けた！</button></div></div>`;
   return head+`<div class="choices">${q.choices.map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-   <div class="fb" id="fb"></div><button class="next" id="next" hidden>次へ</button>`;
+   <div class="fb" id="fb"></div><div class="bar" id="nextbar" hidden><button class="next" id="next">次へ →</button></div>`;
 }
 function render(){
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
@@ -491,7 +497,7 @@ function render(){
       const it=VOC.find(v=>v.es===cardOrder[cardIdx]),fr=st.dir==='es'?it.es:it.ja,bk=st.dir==='es'?it.ja:it.es;
       app.innerHTML=top+`<div class="score"><span>${cardIdx+1} / ${cardOrder.length}枚</span><span>タップでめくる</span></div>
         <button class="card flip" id="flip" aria-label="カードをめくる"><div class="q ${st.dir==='ja'?'sm':''}">${esc(flipped?bk:fr)}</div><div class="sub">${flipped?esc(fr):'タップして答えを見る'}</div></button>
-        <div class="row2"><button class="next ghost" id="cprev">← 前</button><button class="next" id="cnext">次 →</button></div>
+        <div class="bar"><div class="row2"><button class="next ghost" id="cprev" style="background:var(--card)">← 前</button><button class="next" id="cnext">次 →</button></div></div>
         <button class="next ghost" id="unclear" style="font-size:14px;min-height:44px">うろ覚えなので Lv1 の4択に戻す</button>`;
       return;
     }
@@ -527,12 +533,12 @@ app.addEventListener('click',e=>{
     app.querySelectorAll('.choices button').forEach(x=>{x.disabled=true;if(x.dataset.c===cur.ans)x.classList.add('ok');else if(x===b)x.classList.add('ng')});
     const fb=document.getElementById('fb');fb.innerHTML=(ok?'⭕ 正解！ ':'❌ 正解は「'+esc(cur.ans)+'」 ')+'<br>'+cur.fb;fb.classList.add('show');
     if(ok&&cur.kind==='vocab'){st.cleared[cur.id.slice(2)]=1;save();fb.innerHTML+='<br><span class="sub">→ Lv2(めくるカード)に移動しました</span>'}
-    mark(cur.id,ok);document.getElementById('next').hidden=false;
+    mark(cur.id,ok);document.getElementById('nextbar').hidden=false;fb.scrollIntoView({block:'nearest',behavior:'smooth'});
     app.querySelector('.score span:last-child').textContent=`復習リスト ${Object.keys(st.wrong).length}問`;return}
   if(b.id==='flip'){flipped=!flipped;render();return}
   if(b.id==='cprev'||b.id==='cnext'){cardIdx+=b.id==='cnext'?1:-1;flipped=false;render();return}
   if(b.id==='unclear'){delete st.cleared[cardOrder[cardIdx]];save();flipped=false;render();return}
-  if(b.id==='reveal'){document.getElementById('fb').classList.add('show');b.hidden=true;document.getElementById('self').hidden=false;return}
+  if(b.id==='reveal'){const f=document.getElementById('fb');f.classList.add('show');f.scrollIntoView({block:'nearest',behavior:'smooth'});b.hidden=true;document.getElementById('self').hidden=false;return}
   if(b.dataset.self!==undefined){const ok=b.dataset.self==='1';score.all++;if(ok)score.ok++;mark(cur.id,ok);next();return}
   if(b.id==='next')next();
 });
