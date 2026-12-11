@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c60b1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="スペイン語">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>スペイン語C 接続法ドリル</title>
+<style>
+/* VOICE: 明るく励ます、学生の単語帳
+   IDEA: スペインの赤と黄の単語カード。1枚ずつめくって答える
+   PICTURE: 画面の中心に大きな問題カード、その下に4択
+   COLOUR and TYPE: 赤#c60b1e主、黄#ffc400アクセント、白カード。M PLUS Rounded + Nunito
+   LAYOUT: 赤帯ヘッダー→タブ→カード→選択肢。スマホ1列 */
+:root{color-scheme:light dark;--bg:light-dark(#fff8e6,#1a1210);--card:light-dark(#ffffff,#2a1d19);--ink:light-dark(#2b1a14,#f6ece4);--mute:light-dark(#7a6458,#bba89c);--red:#c60b1e;--yel:#ffc400;--ok:light-dark(#1f8a4c,#4fd18a);--ng:light-dark(#c60b1e,#ff6b78);--line:light-dark(#efdcc0,#4a3730)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Maru Gothic ProN","Hiragino Sans","M PLUS Rounded 1c",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--red);color:#fff;padding:calc(20px + env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-left)) 56px;position:relative}
+header h1{margin:0;font:800 clamp(24px,6vw,36px)/1.1 "M PLUS Rounded 1c",sans-serif}
+header p{margin:6px 0 0;opacity:.9;font-size:14px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;background:var(--yel)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:720px;margin:-36px auto 0;padding:0 max(4vw,12px);position:relative;z-index:1}
+.tabs button{min-height:48px;border:0;border-radius:14px;background:var(--card);box-shadow:0 3px 0 var(--line);font-weight:800;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);box-shadow:none}
+</style>
+<header><h1>スペイン語C 接続法ドリル</h1><p>テスト 12/18(金)・単語は 4択で正解 → めくるカードへ進級</p></header>
+<nav class="tabs" role="tablist">
+<button data-t="vocab" aria-selected="true">単語</button><button data-t="conj">活用</button><button data-t="print">プリント</button><button data-t="review">復習</button>
+</nav>
+
+<style>
+main{max-width:720px;margin:0 auto;padding:18px max(4vw,12px) calc(48px + env(safe-area-inset-bottom))}
+.opts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{border:2px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;min-height:40px;font-size:14px;font-weight:700}
+.chip[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#2b1a14}
+.score{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin:4px 2px 8px}
+.card{background:var(--card);border-radius:22px;padding:28px 20px 22px;box-shadow:0 6px 0 var(--line);border-top:10px solid var(--red);min-height:170px;display:flex;flex-direction:column;justify-content:center;text-align:center;animation:pop .25s ease}
+@keyframes pop{from{transform:translateY(8px);opacity:0}}
+.q{font:900 clamp(28px,8vw,44px)/1.15 "Nunito","M PLUS Rounded 1c",sans-serif;overflow-wrap:anywhere}
+.q.sm{font-size:clamp(19px,4.8vw,24px);line-height:1.5;font-weight:700}
+.sub{color:var(--mute);font-size:14px;margin-top:8px}
+.blank{display:inline-block;min-width:3.5em;border-bottom:3px solid var(--red);color:var(--red)}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.choices button{min-height:58px;border:2px solid var(--line);background:var(--card);border-radius:16px;font-weight:800;font-size:18px;padding:8px;overflow-wrap:anywhere}
+.choices button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.choices button.ng{background:var(--ng);border-color:var(--ng);color:#fff}
+.choices button:disabled{cursor:default}
+.fb{margin-top:14px;padding:14px 16px;border-radius:16px;background:light-dark(#fff1c2,#3a2f12);display:none}
+.fb.show{display:block}
+.fb b{font-size:17px}
+.next{display:block;width:100%;margin-top:12px;min-height:52px;border:0;border-radius:16px;background:var(--red);color:#fff;font-weight:800;font-size:17px}
+.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input[type=search]{width:100%;font-size:16px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);margin:6px 0 10px}
+.list{list-style:none;margin:0;padding:0;background:var(--card);border-radius:16px;overflow:hidden}
+.list li{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.list li b{font-family:"Nunito",sans-serif}
+.list li span{color:var(--mute);text-align:end}
+.empty{text-align:center;color:var(--mute);padding:30px 10px}
+.card.flip{width:100%;border-left:0;border-right:0;border-bottom:0;cursor:pointer;margin-bottom:4px}
+.hint{font-size:13px;color:var(--mute);text-align:center;margin-top:10px}
+@media(max-width:420px){.choices button{font-size:16px}}
+</style>
+<main id="app"></main>
+
+<script>
+{
+// ---------- データ ----------
+const V=`llover|雨が降る
+poder|〜できる
+venir|来る
+tener|持つ
+tener que 〜|〜しなければならない
+tener razón|(言っていることが)正しい
+cambiar|変える
+poner|置く・(宿題を)出す
+saber|知っている・〜できる
+vivir|住む・生きる
+terminar|終える
+hacer|する・作る
+hacer frío|寒い
+hacer buen tiempo|天気が良い
+ser|〜である
+pensar|思う・考える
+encontrar|見つける
+creer|思う・信じる
+resolver|解決する
+parecer|〜のように思える
+estar|いる・ある・〜の状態だ
+decir|言う
+funcionar|機能する・うまく動く
+comprender|理解する(きちんと把握する)
+comprar|買う
+trabajar|働く
+solucionarse|解決される
+dormir|眠る
+llegar|着く・到着する
+ayudar|助ける・手伝う
+adaptarse|適応する・慣れる
+mejorar|良くする・改善する
+contratar|雇う
+entender|理解する・分かる
+ir|行く
+viajar|旅行する
+hablar|話す
+buscar|探す
+necesitar|必要とする
+conocer|(人・場所を)知っている
+servir|(料理を)出す
+recomendar|勧める
+cuidar|世話をする
+abrir|開く・開ける
+dar|与える
+dar clases|授業をする・教える
+llamar|電話する・呼ぶ
+esperar|待つ・期待する
+visitar|訪ねる
+salir|出かける・出る
+cenar|夕食をとる
+sentarse|座る
+querer|欲しい・〜したい
+jugar|遊ぶ
+preparar|準備する・作る
+hacer los deberes|宿題をする
+alquilar|(お金を払って)借りる
+deber|〜すべき・〜でなければならない
+haber (hay)|ある・いる
+aprender|学ぶ
+celebrar|祝う
+compartir|分け合う・共有する
+utilizar|使う・利用する
+practicar|練習する
+organizar|企画する・運営する
+cambiar dinero|両替する
+pagar|払う
+estudiar|勉強する`;
+const N=`mañana|明日(la mañana＝朝)
+día|日
+amigo|友達
+cumpleaños|誕生日
+plan|計画
+profesor / profesora|先生
+deberes|宿題
+semana|週
+respuesta|答え
+país|国
+trabajo|仕事・職場
+frío|寒さ
+decisión|決定・決断
+padres|両親
+casa|家
+centro|中心街
+gobierno|政府
+problema|問題
+película|映画
+niño|子ども
+estudiante|学生
+examen|試験
+verdad|真実・本当のこと
+vecino / vecina|隣人・近所の人
+razón|理由・道理
+solución|解決策
+instrucciones|指示・説明書
+coche|車
+compañero|仲間・同僚
+japonés|日本人・日本語
+futón|布団
+tren|電車
+medida|対策・措置
+familia|家族
+animal|動物
+lugar|場所
+tecnología|テクノロジー・技術
+vida|生活・人生
+empresa|会社
+trabajador|労働者・従業員
+explicación|説明
+oportunidad|機会・チャンス
+viernes|金曜日
+idioma|言語
+ciudad|都市・街
+parque|公園
+restaurante|レストラン
+comida|料理・食べ物
+libro|本
+persona|人
+perro|犬
+supermercado|スーパーマーケット
+hora|時間(〜時間)
+clase|授業
+inglés|英語
+autobús|バス
+tiempo|時間・天気
+playa|浜辺・海
+gente|人々
+hotel|ホテル
+estación|駅
+desayuno|朝食
+hermano / hermana|兄弟 / 姉妹
+apartamento|アパート(の部屋)
+habitación|部屋
+bicicleta|自転車
+médico|医者
+español|スペイン語
+escuela|学校
+vestido|ドレス・ワンピース
+compañero de piso|ルームメイト
+gastos|出費・費用
+madre|母
+conocimientos|知識
+informática|情報科学・IT
+página web|ウェブサイト
+ejercicio|練習問題・運動
+abuelos|祖父母
+pueblo|村・小さな町
+hospital|病院
+gimnasio|ジム
+natación|水泳
+hijos|子どもたち・息子たち
+mesa|机・テーブル
+agencia de viajes|旅行代理店
+viaje|旅行
+gato|猫
+vacaciones|休暇
+curso|講座・コース
+cocina|料理・台所
+plato|料理・皿
+chico|男の子・若者
+banco|銀行
+dinero|お金
+comisión|手数料
+experiencia|経験
+organización|運営・組織
+evento|イベント`;
+const O=`quizá|〜かもしれない
+ojalá|〜だといいな
+durante|〜の間
+todo el día|一日中
+tanto / tantos|そんなに(多くの)
+ya|もう・すでに
+más 〜 de lo que…|…より〜
+importante|重要な
+cerca de|〜の近くに
+fácilmente|簡単に
+adecuado|適した・ふさわしい
+preparado|準備ができた
+correctamente|正しく・きちんと
+necesario|必要な
+nuevo|新しい
+lo suficiente|十分に
+hoy|今日
+cierto|本当の・確かな
+seguro|確かな・確実な
+evidente|明らかな
+a tiempo|時間通りに
+todos|すべての・みんな
+cualquier|どんな〜でも
+siempre|いつも
+mismo|同じ
+antes de|〜の前に
+este año|今年
+internacional|国際的な
+nadie|誰も〜ない
+ningún / ninguno|一つも〜ない
+algún|何らかの・どこかの
+mucho / muchos|たくさん(の)
+francés|フランスの
+bueno|良い
+veinticuatro|24
+cuando|〜するとき
+hasta que|〜するまで
+siempre que|〜するときはいつでも
+antes de que|〜する前に
+donde|〜するところで
+pequeño|小さい
+todos los días|毎日
+demasiado|多すぎる
+mientras|〜する間
+incluido|込みの・含まれた
+grande|大きい
+cómodo|快適な・楽な
+elegante|上品な
+varios|いくつかの
+barato|安い
+tranquilamente|落ち着いて・静かに
+desde casa|家から
+sin|〜なしで
+cómodamente|快適に
+otro|別の・他の`;
+const parse=(s,c)=>s.split('\n').map(l=>{const [es,ja]=l.split('|');return{es,ja,c}});
+const VOC=[...parse(V,'v'),...parse(N,'n'),...parse(O,'o')];
+
+const P=['yo','tú','él / ella','nosotros','vosotros','ellos'];
+const IRR=`tener|tenga tengas tenga tengamos tengáis tengan|tengo tienes tiene tenemos tenéis tienen
+venir|venga vengas venga vengamos vengáis vengan|vengo vienes viene venimos venís vienen
+hacer|haga hagas haga hagamos hagáis hagan|hago haces hace hacemos hacéis hacen
+decir|diga digas diga digamos digáis digan|digo dices dice decimos decís dicen
+poner|ponga pongas ponga pongamos pongáis pongan|pongo pones pone ponemos ponéis ponen
+salir|salga salgas salga salgamos salgáis salgan|salgo sales sale salimos salís salen
+conocer|conozca conozcas conozca conozcamos conozcáis conozcan|conozco conoces conoce conocemos conocéis conocen
+poder|pueda puedas pueda podamos podáis puedan|puedo puedes puede podemos podéis pueden
+querer|quiera quieras quiera queramos queráis quieran|quiero quieres quiere queremos queréis quieren
+pensar|piense pienses piense pensemos penséis piensen|pienso piensas piensa pensamos pensáis piensan
+entender|entienda entiendas entienda entendamos entendáis entiendan|entiendo entiendes entiende entendemos entendéis entienden
+encontrar|encuentre encuentres encuentre encontremos encontréis encuentren|encuentro encuentras encuentra encontramos encontráis encuentran
+resolver|resuelva resuelvas resuelva resolvamos resolváis resuelvan|resuelvo resuelves resuelve resolvemos resolvéis resuelven
+recomendar|recomiende recomiendes recomiende recomendemos recomendéis recomienden|recomiendo recomiendas recomienda recomendamos recomendáis recomiendan
+jugar|juegue juegues juegue juguemos juguéis jueguen|juego juegas juega jugamos jugáis juegan
+dormir|duerma duermas duerma durmamos durmáis duerman|duermo duermes duerme dormimos dormís duermen
+servir|sirva sirvas sirva sirvamos sirváis sirvan|sirvo sirves sirve servimos servís sirven
+ser|sea seas sea seamos seáis sean|soy eres es somos sois son
+estar|esté estés esté estemos estéis estén|estoy estás está estamos estáis están
+ir|vaya vayas vaya vayamos vayáis vayan|voy vas va vamos vais van
+haber|haya hayas haya hayamos hayáis hayan|he has ha hemos habéis han
+saber|sepa sepas sepa sepamos sepáis sepan|sé sabes sabe sabemos sabéis saben
+dar|dé des dé demos deis den|doy das da damos dais dan
+ver|vea veas vea veamos veáis vean|veo ves ve vemos veis ven`;
+const REG='hablar terminar trabajar ayudar mejorar contratar funcionar comprar estudiar celebrar necesitar llegar buscar pagar organizar practicar comprender aprender vivir abrir compartir'.split(' ');
+const reg=inf=>{const st=inf.slice(0,-2),e=inf.slice(-2);
+  if(e==='ar'){let s=st;if(st.endsWith('c'))s=st.slice(0,-1)+'qu';else if(st.endsWith('g'))s=st+'u';else if(st.endsWith('z'))s=st.slice(0,-1)+'c';
+    return{s:['e','es','e','emos','éis','en'].map(x=>s+x),i:['o','as','a','amos','áis','an'].map(x=>st+x)}}
+  return{s:['a','as','a','amos','áis','an'].map(x=>st+x),i:(e==='er'?['o','es','e','emos','éis','en']:['o','es','e','imos','ís','en']).map(x=>st+x)}};
+const CONJ={};
+IRR.split('\n').forEach(l=>{const [v,s,i]=l.split('|');CONJ[v]={s:s.split(' '),i:i.split(' '),irr:1}});
+REG.forEach(v=>CONJ[v]=reg(v));
+const mean=v=>(VOC.find(x=>x.es===v)||{}).ja||'';
+
+// プリント問題 [番号, 文(___=空欄), ヒント, [正解,誤1,誤2,誤3], 和訳, 理由]
+const W={q:'quizá / ojalá のあとは接続法',n:'「〜とは思わない」(否定の意見)は接続法',f:'「〜は本当・確かではない」(事実の否定)は接続法',u:'相手がまだ決まっていない・存在しない → 接続法',k:'実在する特定の相手 → 直説法',t:'未来のこと(まだ起きていない) → 接続法'};
+const PR=[
+[1,'Quizá mañana ___ durante todo el día.','llover',['llueva','llueve','llueven','lloverá'],'明日は一日中雨が降るかもしれない。',W.q],
+[2,'Ojalá mis amigos ___ venir a mi cumpleaños.','poder',['puedan','pueden','puedas','podamos'],'友達が私の誕生日に来られるといいな。',W.q],
+[3,'Quizá nosotros ___ que cambiar nuestros planes.','tener',['tengamos','tenemos','tengan','tengáis'],'私たちは計画を変えなければならないかもしれない。',W.q],
+[4,'Ojalá el profesor no ___ tantos deberes esta semana.','poner',['ponga','pone','pongo','pongan'],'先生が今週あまり宿題を出さないといいな。',W.q],
+[5,'Quizá Marta no ___ la respuesta.','saber',['sepa','sabe','sé','sepan'],'マルタは答えを知らないかもしれない。',W.q],
+[6,'Ojalá algún día ___ en otro país.','vivir, nosotros',['vivamos','vivimos','viva','vivan'],'いつか私たちが外国に住めたらいいな。',W.q],
+[7,'Quizá ellos ya ___ el trabajo.','terminar',['terminen','terminan','termine','terminemos'],'彼らはもう仕事を終えるかもしれない。',W.q],
+[8,'Ojalá no ___ tanto frío mañana.','hacer',['haga','hace','hagan','hago'],'明日そんなに寒くならないといいな。',W.q],
+[9,'Quizá esta decisión ___ más importante de lo que pensamos.','ser',['sea','es','son','seamos'],'この決定は私たちが思っているより重要かもしれない。',W.q],
+[10,'Ojalá mis padres ___ una casa cerca del centro.','encontrar',['encuentren','encuentran','encontren','encuentre'],'両親が中心街の近くに家を見つけられるといいな。',W.q+'。encontrar は o→ue'],
+[11,'No creo que el gobierno ___ este problema fácilmente.','resolver',['resuelva','resuelve','resolva','resuelvan'],'政府がこの問題を簡単に解決するとは思わない。',W.n+'。resolver は o→ue'],
+[12,'No pienso que esta película ___ adecuada para los niños.','ser',['sea','es','sean','está'],'この映画が子どもに向いているとは思わない。',W.n],
+[13,'No me parece que los estudiantes ___ preparados para el examen.','estar',['estén','están','esté','sean'],'学生たちが試験の準備ができているとは思えない。',W.n],
+[14,'No creo que Pedro ___ toda la verdad.','decir',['diga','dice','digan','dije'],'ペドロが本当のことを全部言っているとは思わない。',W.n+'。digo → diga'],
+[15,'No pensamos que nuestros vecinos ___ razón.','tener',['tengan','tienen','tengamos','tenga'],'私たちは隣人たちが正しいとは思わない。',W.n],
+[16,'No me parece que esta solución ___ correctamente.','funcionar',['funcione','funciona','funcionen','funcioné'],'この解決策がうまく機能するとは思えない。',W.n],
+[17,'No creo que ellos ___ las instrucciones.','comprender',['comprendan','comprenden','comprenda','comprendamos'],'彼らが指示を理解しているとは思わない。',W.n],
+[18,'No pienso que ___ necesario comprar un coche nuevo.','ser',['sea','es','esté','seas'],'新しい車を買う必要があるとは思わない。',W.n],
+[19,'No le parece a Ana que sus compañeros ___ lo suficiente.','trabajar',['trabajen','trabajan','trabaje','trabajemos'],'アナには、仲間たちが十分に働いているとは思えない。',W.n],
+[20,'No creemos que el problema ___ solucionarse hoy.','poder',['pueda','puede','podamos','puedan'],'私たちは、問題が今日解決できるとは思わない。',W.n],
+[21,'No es cierto que todos los japoneses ___ en futón.','dormir',['duerman','duermen','durman','duerma'],'日本人がみんな布団で寝るというのは本当ではない。',W.f+'。dormir は o→ue'],
+[22,'No es seguro que el tren ___ a tiempo.','llegar',['llegue','llega','llege','lleguen'],'電車が時間通りに着くかは確かではない。',W.f+'。-gar は -gue になる'],
+[23,'No es evidente que esta medida ___ a todas las familias.','ayudar',['ayude','ayuda','ayuden','ayudo'],'この対策がすべての家族の助けになるかは明らかではない。',W.f],
+[24,'No es verdad que los animales ___ fácilmente a cualquier lugar.','adaptarse',['se adapten','se adaptan','se adapte','adapten'],'動物がどんな場所にも簡単に適応するというのは本当ではない。',W.f+'。se を忘れない'],
+[25,'No es cierto que la tecnología ___ siempre nuestra vida.','mejorar',['mejore','mejora','mejoren','mejoro'],'テクノロジーがいつも私たちの生活を良くするというのは本当ではない。',W.f],
+[26,'No es seguro que la empresa ___ a nuevos trabajadores este año.','contratar',['contrate','contrata','contraten','contrato'],'会社が今年新しい従業員を雇うかは確かではない。',W.f],
+[27,'No es evidente que los estudiantes ___ la explicación.','entender',['entiendan','entienden','entendan','entienda'],'学生たちが説明を理解しているかは明らかではない。',W.f+'。entender は e→ie'],
+[28,'No es verdad que todos los países ___ las mismas oportunidades.','tener',['tengan','tienen','tenga','tengamos'],'すべての国が同じ機会を持っているというのは本当ではない。',W.f],
+[29,'No es seguro que nosotros ___ terminar el trabajo antes del viernes.','poder',['podamos','podemos','puedamos','puedan'],'私たちが金曜日までに仕事を終えられるかは確かではない。',W.f+'。nosotros は語幹が変わらない'],
+[30,'No es cierto que mis amigos ___ a viajar a Australia.','ir',['vayan','van','vaya','vayamos'],'友達がオーストラリアに旅行に行くというのは本当ではない。',W.f],
+[31,'Busco un profesor que ___ español y japonés.','hablar',['hable','habla','hablo','hablen'],'スペイン語と日本語を話す先生を探している。',W.u],
+[32,'Necesito un ordenador que ___ una buena cámara.','tener',['tenga','tiene','tengo','tengan'],'良いカメラが付いたパソコンが必要だ。',W.u],
+[33,'Tengo un amigo que ___ en una empresa internacional.','trabajar',['trabaja','trabaje','trabajo','trabajen'],'国際的な会社で働いている友達がいる。',W.k],
+[34,'No conozco a nadie que ___ hablar cinco idiomas.','saber',['sepa','sabe','sé','sepan'],'5か国語を話せる人を誰も知らない。',W.u+'(nadie)'],
+[35,'Quiero vivir en una ciudad que ___ muchos parques.','tener',['tenga','tiene','tengo','tengan'],'公園がたくさんある町に住みたい。',W.u],
+[36,'¿Conoces algún restaurante donde ___ comida francesa?','servir',['sirvan','sirven','sirve','servimos'],'フランス料理を出すレストランを知ってる？',W.u+'(algún)。sirva も可'],
+[37,'Este es el libro que me ___ mi profesor, es muy bueno.','recomendar',['recomienda','recomiende','recomenda','recomiendan'],'これは先生が勧めてくれる本で、とても良い。',W.k+'(este libro)'],
+[38,'Necesitamos una persona que ___ cuidar a nuestro perro mañana.','poder',['pueda','puede','podamos','puedan'],'明日うちの犬の世話をできる人が必要だ。',W.u],
+[39,'No hay ningún supermercado cerca que ___ las veinticuatro horas.','abrir',['abra','abre','abran','abro'],'24時間開いているスーパーは近くに一軒もない。',W.u+'(ningún)'],
+[40,'Tengo una vecina que ___ clases de inglés a los niños.','dar',['da','dé','doy','den'],'子どもたちに英語を教えている隣人がいる。',W.k],
+[41,'Te llamaré cuando ___ a casa.','llegar, yo',['llegue','llego','llegues','llega'],'家に着いたら電話するね。','cuando + '+W.t],
+[42,'Vamos a esperar hasta que el autobús ___.','venir',['venga','viene','vengan','vengo'],'バスが来るまで待とう。','hasta que + '+W.t],
+[43,'Siempre que ___ tiempo, puedes venir a visitarnos.','tener, tú',['tengas','tienes','tenga','tengo'],'時間があるときはいつでも遊びに来ていいよ。','siempre que(これからのこと) → 接続法'],
+[44,'No salgas antes de que ___ de cenar.','terminar, nosotros',['terminemos','terminamos','terminen','termine'],'私たちが夕食を食べ終わる前に出かけないで。','antes de que のあとは必ず接続法'],
+[45,'Iremos a la playa cuando ___ buen tiempo.','hacer',['haga','hace','hagan','hizo'],'天気が良かったら海に行こう。','cuando + '+W.t],
+[46,'Puedes sentarte donde ___.','querer, tú',['quieras','quieres','quiera','queras'],'好きなところに座っていいよ。','donde + まだ決まっていない場所 → 接続法'],
+[47,'Cuando ___ pequeño, jugaba todos los días en este parque.','ser, yo',['era','sea','soy','seas'],'小さかった頃、毎日この公園で遊んでいた。','過去の事実 → 直説法(線過去 era)。これだけ現在形ではない'],
+[48,'No iremos a ningún lugar donde ___ demasiada gente.','haber',['haya','hay','hayan','ha'],'人が多すぎるところには、どこにも行かない。',W.u+'(ningún lugar)'],
+[49,'Mientras ___ los deberes, yo prepararé la cena.','hacer, tú',['hagas','haces','haga','hagáis'],'君が宿題をしている間に、私が夕食を作るよ。','mientras + 未来のこと → 接続法'],
+[50,'Buscaremos un hotel que ___ cerca de la estación y que ___ desayuno incluido.','estar / tener',['esté / tenga','está / tiene','esté / tiene','está / tenga'],'駅の近くにあって朝食付きのホテルを探そう。',W.u]
+];
+const P6=[
+[51,'Mi hermano quiere alquilar un apartamento. En el apartamento debe haber una habitación grande.','Mi hermano quiere alquilar un apartamento en el que haya una habitación grande.','兄(弟)は大きな部屋がある物件を借りたがっている。'],
+[52,'Busco una bicicleta. Con la bicicleta puedo ir al trabajo todos los días.','Busco una bicicleta con la que pueda ir al trabajo todos los días.','毎日職場に行ける自転車を探している。'],
+[53,'Mis padres necesitan un médico. El médico debe hablar español.','Mis padres necesitan un médico que hable español.','両親にはスペイン語を話す医者が必要だ。'],
+[54,'Queremos encontrar una escuela. En la escuela los niños pueden aprender varios idiomas.','Queremos encontrar una escuela en la que los niños puedan aprender varios idiomas.','子どもたちがいくつもの言語を学べる学校を見つけたい。'],
+[55,'Laura quiere comprar un vestido. El vestido debe ser cómodo y elegante.','Laura quiere comprar un vestido que sea cómodo y elegante.','ラウラは着心地が良くて上品なドレスを買いたがっている。'],
+[56,'Necesito un compañero de piso. Con el compañero puedo compartir los gastos de la casa.','Necesito un compañero de piso con el que pueda compartir los gastos de la casa.','家の出費を分け合えるルームメイトが必要だ。'],
+[57,'Estamos buscando un restaurante. En el restaurante podemos celebrar el cumpleaños de mi madre.','Estamos buscando un restaurante en el que podamos celebrar el cumpleaños de mi madre.','母の誕生日を祝えるレストランを探している。'],
+[58,'Mi amigo quiere encontrar un trabajo. En el trabajo puede utilizar sus conocimientos de informática.','Mi amigo quiere encontrar un trabajo en el que pueda utilizar sus conocimientos de informática.','友人はITの知識を活かせる仕事を見つけたがっている。'],
+[59,'Busco una página web. En la página web puedo encontrar ejercicios de español.','Busco una página web en la que pueda encontrar ejercicios de español.','スペイン語の練習問題が見つかるウェブサイトを探している。'],
+[60,'Mis abuelos quieren vivir en un pueblo. En el pueblo hay un hospital y una estación de tren.','Mis abuelos quieren vivir en un pueblo en el que haya un hospital y una estación de tren.','祖父母は病院と駅がある町に住みたがっている。'],
+[61,'No conozco ningún gimnasio. En el gimnasio se puede practicar natación.','No conozco ningún gimnasio en el que se pueda practicar natación.','水泳ができるジムを一つも知らない。'],
+[62,'Necesitamos una profesora. La profesora puede preparar a nuestros hijos para el examen.','Necesitamos una profesora que pueda preparar a nuestros hijos para el examen.','子どもたちを試験に向けて指導できる先生が必要だ。'],
+[63,'Quiero comprar una mesa. En la mesa podemos estudiar los dos cómodamente.','Quiero comprar una mesa en la que podamos estudiar los dos cómodamente.','2人で快適に勉強できる机を買いたい。'],
+[64,'Mis amigos buscan una agencia de viajes. La agencia organiza viajes baratos por Japón.','Mis amigos buscan una agencia de viajes que organice viajes baratos por Japón.','友達は日本国内の安い旅行を企画する旅行代理店を探している。'],
+[65,'No tenemos ningún vecino. El vecino puede cuidar nuestro gato durante las vacaciones.','No tenemos ningún vecino que pueda cuidar nuestro gato durante las vacaciones.','休暇の間うちの猫の世話をしてくれる隣人は一人もいない。'],
+[66,'Estoy buscando un curso de cocina. En el curso puedo aprender a preparar platos japoneses.','Estoy buscando un curso de cocina en el que pueda aprender a preparar platos japoneses.','日本料理の作り方を学べる料理教室を探している。'],
+[67,'Mi hermana quiere conocer a un chico. Con el chico puede practicar inglés.','Mi hermana quiere conocer a un chico con el que pueda practicar inglés.','姉(妹)は英語を練習できる男の子と知り合いたがっている。'],
+[68,'Necesitamos un banco. En el banco podemos cambiar dinero sin pagar mucha comisión.','Necesitamos un banco en el que podamos cambiar dinero sin pagar mucha comisión.','手数料をあまり払わずに両替できる銀行が必要だ。'],
+[69,'Quiero encontrar una habitación. En la habitación puedo trabajar tranquilamente desde casa.','Quiero encontrar una habitación en la que pueda trabajar tranquilamente desde casa.','家から落ち着いて仕事ができる部屋を見つけたい。'],
+[70,'Mis compañeros buscan una persona. La persona tiene experiencia en organización de eventos.','Mis compañeros buscan una persona que tenga experiencia en organización de eventos.','同僚たちはイベント運営の経験がある人を探している。']
+];
+
+// ---------- 保存(この端末だけ) ----------
+const KEY='spanishC_drill_v1';
+let st={wrong:{},cleared:{},cat:'all',dir:'es',part:'all',vmode:'quiz'};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st={...st,...s}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.random()*a.length|0];
+const app=document.getElementById('app');
+let tab='vocab',score={ok:0,all:0},cur=null,cardOrder=null,cardIdx=0,flipped=false;
+const inCat=v=>st.cat==='all'||v.c===st.cat;
+
+const mark=(id,ok)=>{if(ok){if(st.wrong[id]&&tab==='review')delete st.wrong[id]}else st.wrong[id]=1;save()};
+
+// ---------- 問題の作成 ----------
+function vocabQ(pool){
+  const it=pool?pool:pick(VOC.filter(v=>inCat(v)&&!st.cleared[v.es]));
+  const others=shuf(VOC.filter(v=>v.c===it.c&&v.es!==it.es&&v.ja!==it.ja)).slice(0,3);
+  const toJa=st.dir==='es';
+  return{id:'v:'+it.es,kind:'vocab',q:toJa?it.es:it.ja,sub:toJa?'日本語の意味は？':'スペイン語では？',sm:!toJa,
+    ans:toJa?it.ja:it.es,choices:shuf([it,...others].map(x=>toJa?x.ja:x.es)),fb:`${esc(it.es)} ＝ ${esc(it.ja)}`}
+}
+function conjQ(id){
+  let v,p;
+  if(id){[,v,p]=id.split(':');p=+p}else{v=pick(Object.keys(CONJ));p=Math.random()*6|0}
+  const c=CONJ[v],ans=c.s[p];
+  const set=new Set([ans,c.i[p]]);
+  for(const x of shuf([...c.s,...c.i]))if(set.size<4)set.add(x);
+  const m=mean(v);
+  return{id:`c:${v}:${p}`,kind:'conj',q:v,sub:`${m?m+'・':''}主語 ${P[p]} の接続法現在は？`,ans,choices:shuf([...set]),
+    fb:`接続法：${c.s.map((x,i)=>i===p?'<b>'+esc(x)+'</b>':esc(x)).join(', ')}<br><span class="sub">直説法(ひっかけ)：${esc(c.i[p])}</span>`}
+}
+function printQ(item){
+  const pool=PR.filter(x=>st.part==='all'||Math.ceil(x[0]/10)==st.part);
+  const it=item||pick(pool);
+  const [n,s,h,ch,ja,why]=it;
+  return{id:'p:'+n,kind:'print',q:`${n}. `+esc(s).replace(/___/g,'<span class="blank">　</span>'),html:1,sm:1,sub:`( ${esc(h)} )`,ans:ch[0],choices:shuf(ch),
+    fb:`<b>${esc(ch[0])}</b><br>${esc(ja)}<br><span class="sub">理由：${esc(why)}</span>`}
+}
+function p6Q(item){
+  const it=item||pick(P6);
+  return{id:'s:'+it[0],kind:'p6',q:`${it[0]}. ${esc(it[1])}`,html:1,sm:1,sub:'関係節で1文にしよう(頭の中で作ってから答えを見る)',ans:it[2],ja:it[3]}
+}
+function build(id){
+  const [k,a]=id.split(':');
+  if(k==='v')return vocabQ(VOC.find(x=>x.es===id.slice(2)));
+  if(k==='c')return conjQ(id);
+  if(k==='p')return printQ(PR.find(x=>x[0]==a));
+  if(k==='s')return p6Q(P6.find(x=>x[0]==a));
+}
+
+// ---------- 画面 ----------
+const chips=(name,opts,val)=>`<div class="opts">${opts.map(([v,l])=>`<button class="chip" data-set="${name}" data-v="${v}" aria-pressed="${val==v}">${l}</button>`).join('')}</div>`;
+function cardHTML(q){
+  const head=`<div class="card"><div class="q ${q.sm?'sm':''}">${q.html?q.q:esc(q.q)}</div><div class="sub">${q.sub}</div></div>`;
+  if(q.kind==='p6')return head+`<div class="fb" id="fb"><b>${esc(q.ans)}</b><br>${esc(q.ja)}</div>
+   <button class="next" id="reveal">答えを見る</button><div class="row2" id="self" hidden><button class="next ghost" data-self="0">もう一度</button><button class="next" data-self="1">書けた！</button></div>`;
+  return head+`<div class="choices">${q.choices.map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+   <div class="fb" id="fb"></div><button class="next" id="next" hidden>次へ</button>`;
+}
+function render(){
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
+  const sc=`<div class="score"><span>正解 ${score.ok} / ${score.all}</span><span>復習リスト ${Object.keys(st.wrong).length}問</span></div>`;
+  let top='';
+  if(tab==='vocab'){
+    const inC=VOC.filter(inCat),n1=inC.filter(v=>st.cleared[v.es]).length,n0=inC.length-n1;
+    top=chips('cat',[['all','全部'],['v','動詞'],['n','名詞'],['o','その他']],st.cat)+chips('dir',[['es','西→日'],['ja','日→西']],st.dir)+chips('vmode',[['quiz',`Lv1 4択 (${n0})`],['card',`Lv2 めくる (${n1})`],['list','一覧']],st.vmode);
+    if(st.vmode==='card'){
+      const items=inC.filter(v=>st.cleared[v.es]);
+      if(!items.length){app.innerHTML=top+`<div class="empty">まだクリアした単語がありません。<br>Lv1 の4択で正解した単語が、ここにカードとしてたまります。</div>`;return}
+      if(!cardOrder||cardOrder.some(es=>!items.find(v=>v.es===es))||cardOrder.length!==items.length){cardOrder=shuf(items.map(v=>v.es));cardIdx=0;flipped=false}
+      cardIdx=(cardIdx+cardOrder.length)%cardOrder.length;
+      const it=VOC.find(v=>v.es===cardOrder[cardIdx]),fr=st.dir==='es'?it.es:it.ja,bk=st.dir==='es'?it.ja:it.es;
+      app.innerHTML=top+`<div class="score"><span>${cardIdx+1} / ${cardOrder.length}枚</span><span>タップでめくる</span></div>
+        <button class="card flip" id="flip" aria-label="カードをめくる"><div class="q ${st.dir==='ja'?'sm':''}">${esc(flipped?bk:fr)}</div><div class="sub">${flipped?esc(fr):'タップして答えを見る'}</div></button>
+        <div class="row2"><button class="next ghost" id="cprev">← 前</button><button class="next" id="cnext">次 →</button></div>
+        <button class="next ghost" id="unclear" style="font-size:14px;min-height:44px">うろ覚えなので Lv1 の4択に戻す</button>`;
+      return;
+    }
+    if(st.vmode==='list'){
+      const items=inC;
+      app.innerHTML=top+`<input type="search" id="srch" placeholder="単語や意味で検索"><ul class="list" id="lst"></ul>`;
+      const draw=t=>{document.getElementById('lst').innerHTML=items.filter(v=>!t||v.es.includes(t)||v.ja.includes(t)).map(v=>`<li><b>${st.cleared[v.es]?'✓ ':''}${esc(v.es)}</b><span>${esc(v.ja)}</span></li>`).join('')||'<li>見つかりません</li>'};
+      draw('');document.getElementById('srch').addEventListener('input',e=>draw(e.target.value.trim()));return;
+    }
+    if(!n0&&!(cur&&cur.kind==='vocab'&&cur.done)){app.innerHTML=top+`<div class="empty">この分類の単語は全部 Lv1 クリア！<br>「Lv2 めくる」で仕上げよう。</div>`;return}
+    cur=cur&&cur.kind==='vocab'?cur:vocabQ();
+  }else if(tab==='conj'){
+    top=`<p class="hint" style="margin-top:0">動詞と主語を見て、接続法現在の形を選ぶ。直説法のひっかけに注意。</p>`;
+    cur=cur&&cur.kind==='conj'?cur:conjQ();
+  }else if(tab==='print'){
+    top=chips('part',[['all','1〜50'],['1','第1部'],['2','第2部'],['3','第3部'],['4','第4部'],['5','第5部'],['6','第6部']],st.part);
+    cur=cur&&(cur.kind==='print'||cur.kind==='p6')?cur:(st.part==6?p6Q():printQ());
+  }else{
+    const ids=Object.keys(st.wrong);
+    if(!ids.length){app.innerHTML=sc+`<div class="empty">復習リストは空です。<br>間違えた問題がここにたまり、正解すると消えます。</div>`;return}
+    if(!cur||!st.wrong[cur.id]&&!cur.done)cur=build(pick(ids));
+    top=`<p class="hint" style="margin-top:0">間違えた問題だけ出ます。正解するとリストから消えます。</p>`;
+  }
+  app.innerHTML=top+sc+cardHTML(cur);
+}
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.set){const k=b.dataset.set,v=b.dataset.v;
+    st[k]=v;save();cur=null;if(k!=='dir'){cardOrder=null;flipped=false}
+    render();return}
+  if(b.dataset.c!==undefined&&!cur.done){
+    const ok=b.dataset.c===cur.ans;cur.done=1;score.all++;if(ok)score.ok++;
+    app.querySelectorAll('.choices button').forEach(x=>{x.disabled=true;if(x.dataset.c===cur.ans)x.classList.add('ok');else if(x===b)x.classList.add('ng')});
+    const fb=document.getElementById('fb');fb.innerHTML=(ok?'⭕ 正解！ ':'❌ 正解は「'+esc(cur.ans)+'」 ')+'<br>'+cur.fb;fb.classList.add('show');
+    if(ok&&cur.kind==='vocab'){st.cleared[cur.id.slice(2)]=1;save();fb.innerHTML+='<br><span class="sub">→ Lv2(めくるカード)に移動しました</span>'}
+    mark(cur.id,ok);document.getElementById('next').hidden=false;
+    app.querySelector('.score span:last-child').textContent=`復習リスト ${Object.keys(st.wrong).length}問`;return}
+  if(b.id==='flip'){flipped=!flipped;render();return}
+  if(b.id==='cprev'||b.id==='cnext'){cardIdx+=b.id==='cnext'?1:-1;flipped=false;render();return}
+  if(b.id==='unclear'){delete st.cleared[cardOrder[cardIdx]];save();flipped=false;render();return}
+  if(b.id==='reveal'){document.getElementById('fb').classList.add('show');b.hidden=true;document.getElementById('self').hidden=false;return}
+  if(b.dataset.self!==undefined){const ok=b.dataset.self==='1';score.all++;if(ok)score.ok++;mark(cur.id,ok);next();return}
+  if(b.id==='next')next();
+});
+function next(){
+  if(tab==='vocab')cur=vocabQ();else if(tab==='conj')cur=conjQ();
+  else if(tab==='print')cur=st.part==6?p6Q():printQ();
+  else{const ids=Object.keys(st.wrong);cur=ids.length?build(pick(ids)):null}
+  render();window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;cur=null;render()});
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
