@@ -78,6 +78,11 @@ input[type=search]{width:100%;font-size:16px;padding:12px 14px;border-radius:14p
 .fb{scroll-margin-bottom:96px}
 @media(max-width:600px){header{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:46px}header h1{font-size:22px}header p{font-size:12px}.card{padding:20px 16px 16px;min-height:130px}.opts{margin-bottom:8px}}
 .card.flip{width:100%;border-left:0;border-right:0;border-bottom:0;cursor:pointer;margin-bottom:4px}
+.cin{width:100%;font:800 22px/1.2 "Nunito",system-ui,sans-serif;padding:14px 16px;margin-top:14px;border-radius:16px;border:3px solid var(--line);background:var(--card);color:var(--ink);text-align:center}
+.cin.ok{border-color:var(--ok)}.cin.ng{border-color:var(--ng)}
+.acc{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}
+.acc button{min-height:44px;border:2px solid var(--line);background:var(--card);border-radius:12px;font-weight:800;font-size:18px}
+.lh{font-size:15px;margin:16px 2px 6px}
 .hint{font-size:13px;color:var(--mute);text-align:center;margin-top:10px}
 @media(max-width:420px){.choices button{font-size:16px}}
 </style>
@@ -424,8 +429,9 @@ const P6=[
 
 // ---------- 保存(この端末だけ) ----------
 const KEY='spanishC_drill_v1';
-let st={wrong:{},cleared:{},cat:'all',dir:'es',part:'all',vmode:'quiz'};
+let st={wrong:{},cleared:{},cm:{},cmiss:{},ck:'m',cr:'A',cp:'2',cv:'q',cat:'all',dir:'es',part:'all',vmode:'quiz'};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st={...st,...s}}catch(e){}
+for(const k of Object.keys(st.wrong))if(k.startsWith('c:'))delete st.wrong[k];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -510,8 +516,7 @@ function render(){
     if(!n0&&!(cur&&cur.kind==='vocab'&&cur.done)){app.innerHTML=top+`<div class="empty">この分類の単語は全部 Lv1 クリア！<br>「Lv2 めくる」で仕上げよう。</div>`;return}
     cur=cur&&cur.kind==='vocab'?cur:vocabQ();
   }else if(tab==='conj'){
-    top=`<p class="hint" style="margin-top:0">動詞と主語を見て、接続法現在の形を選ぶ。直説法のひっかけに注意。</p>`;
-    cur=cur&&cur.kind==='conj'?cur:conjQ();
+    renderConj();return;
   }else if(tab==='print'){
     top=chips('part',[['all','1〜50'],['1','第1部'],['2','第2部'],['3','第3部'],['4','第4部'],['5','第5部'],['6','第6部']],st.part);
     cur=cur&&(cur.kind==='print'||cur.kind==='p6')?cur:(st.part==6?p6Q():printQ());
@@ -526,7 +531,7 @@ function render(){
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.set){const k=b.dataset.set,v=b.dataset.v;
-    st[k]=v;save();cur=null;if(k!=='dir'){cardOrder=null;flipped=false}
+    st[k]=v;save();cur=null;cq=null;if(k!=='dir'){cardOrder=null;flipped=false}
     render();return}
   if(b.dataset.c!==undefined&&!cur.done){
     const ok=b.dataset.c===cur.ans;cur.done=1;score.all++;if(ok)score.ok++;
@@ -535,6 +540,9 @@ app.addEventListener('click',e=>{
     if(ok&&cur.kind==='vocab'){st.cleared[cur.id.slice(2)]=1;save();fb.innerHTML+='<br><span class="sub">→ Lv2(めくるカード)に移動しました</span>'}
     mark(cur.id,ok);document.getElementById('nextbar').hidden=false;fb.scrollIntoView({block:'nearest',behavior:'smooth'});
     app.querySelector('.score span:last-child').textContent=`復習リスト ${Object.keys(st.wrong).length}問`;return}
+  if(b.dataset.acc){const i=document.getElementById('cin');if(i&&!i.readOnly){i.value+=b.dataset.acc;i.focus()}return}
+  if(b.id==='csub'){csubmit();return}
+  if(b.id==='cnext'){cnext();return}
   if(b.id==='flip'){flipped=!flipped;render();return}
   if(b.id==='cprev'||b.id==='cnext'){cardIdx+=b.id==='cnext'?1:-1;flipped=false;render();return}
   if(b.id==='unclear'){delete st.cleared[cardOrder[cardIdx]];save();flipped=false;render();return}
@@ -542,6 +550,55 @@ app.addEventListener('click',e=>{
   if(b.dataset.self!==undefined){const ok=b.dataset.self==='1';score.all++;if(ok)score.ok++;mark(cur.id,ok);next();return}
   if(b.id==='next')next();
 });
+
+// ---------- 活用(入力式) ----------
+const CV=[["abrir","開く","A","p",["abra","abras","abra","abramos","abráis","abran"]],["adaptarse","適応する","A","p",["me adapte","te adaptes","se adapte","nos adaptemos","os adaptéis","se adapten"]],["ayudar","助ける","A","p",["ayude","ayudes","ayude","ayudemos","ayudéis","ayuden"]],["comprender","理解する","A","p",["comprenda","comprendas","comprenda","comprendamos","comprendáis","comprendan"]],["contratar","雇う","A","p",["contrate","contrates","contrate","contratemos","contratéis","contraten"]],["dar","与える","A","m",["dé","des","dé","demos","deis","den"]],["decir","言う","A","m",["diga","digas","diga","digamos","digáis","digan"]],["dormir","眠る","A","m",["duerma","duermas","duerma","durmamos","durmáis","duerman"]],["encontrar","見つける","A","m",["encuentre","encuentres","encuentre","encontremos","encontréis","encuentren"]],["entender","理解する","A","m",["entienda","entiendas","entienda","entendamos","entendáis","entiendan"]],["estar","いる・ある","A","m",["esté","estés","esté","estemos","estéis","estén"]],["funcionar","機能する","A","p",["funcione","funciones","funcione","funcionemos","funcionéis","funcionen"]],["haber","ある(hay)","A","m",["haya","hayas","haya","hayamos","hayáis","hayan"]],["hablar","話す","A","p",["hable","hables","hable","hablemos","habléis","hablen"]],["hacer","する・作る","A","m",["haga","hagas","haga","hagamos","hagáis","hagan"]],["ir","行く","A","m",["vaya","vayas","vaya","vayamos","vayáis","vayan"]],["llegar","着く","A","m",["llegue","llegues","llegue","lleguemos","lleguéis","lleguen"]],["llover","雨が降る","A","m",[null,null,"llueva",null,null,null]],["mejorar","良くする","A","p",["mejore","mejores","mejore","mejoremos","mejoréis","mejoren"]],["organizar","企画する","A","m",["organice","organices","organice","organicemos","organicéis","organicen"]],["poder","できる","A","m",["pueda","puedas","pueda","podamos","podáis","puedan"]],["poner","置く・出す","A","m",["ponga","pongas","ponga","pongamos","pongáis","pongan"]],["querer","欲しい","A","m",["quiera","quieras","quiera","queramos","queráis","quieran"]],["recomendar","勧める","A","m",["recomiende","recomiendes","recomiende","recomendemos","recomendéis","recomienden"]],["resolver","解決する","A","m",["resuelva","resuelvas","resuelva","resolvamos","resolváis","resuelvan"]],["saber","知っている","A","m",["sepa","sepas","sepa","sepamos","sepáis","sepan"]],["ser","〜である","A","m",["sea","seas","sea","seamos","seáis","sean"]],["servir","(料理を)出す","A","m",["sirva","sirvas","sirva","sirvamos","sirváis","sirvan"]],["tener","持つ","A","m",["tenga","tengas","tenga","tengamos","tengáis","tengan"]],["terminar","終える","A","p",["termine","termines","termine","terminemos","terminéis","terminen"]],["trabajar","働く","A","p",["trabaje","trabajes","trabaje","trabajemos","trabajéis","trabajen"]],["venir","来る","A","m",["venga","vengas","venga","vengamos","vengáis","vengan"]],["vivir","住む","A","p",["viva","vivas","viva","vivamos","viváis","vivan"]],["acostarse","寝る","B","m",["me acueste","te acuestes","se acueste","nos acostemos","os acostéis","se acuesten"]],["cambiar","変える","B","p",["cambie","cambies","cambie","cambiemos","cambiéis","cambien"]],["cometer","(ミスを)する","B","p",["cometa","cometas","cometa","cometamos","cometáis","cometan"]],["conocer","知る","B","m",["conozca","conozcas","conozca","conozcamos","conozcáis","conozcan"]],["darse cuenta","気づく","B","m",["me dé cuenta","te des cuenta","se dé cuenta","nos demos cuenta","os deis cuenta","se den cuenta"]],["descansar","休む","B","p",["descanse","descanses","descanse","descansemos","descanséis","descansen"]],["devolver","返す","B","m",["devuelva","devuelvas","devuelva","devolvamos","devolváis","devuelvan"]],["disfrutar","楽しむ","B","p",["disfrute","disfrutes","disfrute","disfrutemos","disfrutéis","disfruten"]],["empezar","始める","B","m",["empiece","empieces","empiece","empecemos","empecéis","empiecen"]],["entregar","渡す","B","m",["entregue","entregues","entregue","entreguemos","entreguéis","entreguen"]],["estudiar","勉強する","B","p",["estudie","estudies","estudie","estudiemos","estudiéis","estudien"]],["faltar","足りない","B","p",[null,null,"falte",null,null,"falten"]],["fumar","タバコを吸う","B","p",["fume","fumes","fume","fumemos","fuméis","fumen"]],["gastarse","使い果たす","B","p",["me gaste","te gastes","se gaste","nos gastemos","os gastéis","se gasten"]],["graduarse","卒業する","B","m",["me gradúe","te gradúes","se gradúe","nos graduemos","os graduéis","se gradúen"]],["gustar","好きだ","B","p",[null,null,"guste",null,null,"gusten"]],["irse","去る","B","m",["me vaya","te vayas","se vaya","nos vayamos","os vayáis","se vayan"]],["leer","読む","B","p",["lea","leas","lea","leamos","leáis","lean"]],["limpiar","掃除する","B","p",["limpie","limpies","limpie","limpiemos","limpiéis","limpien"]],["mejorarse","(体調が)良くなる","B","p",["me mejore","te mejores","se mejore","nos mejoremos","os mejoréis","se mejoren"]],["mentir","嘘をつく","B","m",["mienta","mientas","mienta","mintamos","mintáis","mientan"]],["nevar","雪が降る","B","m",[null,null,"nieve",null,null,null]],["pedir","頼む","B","m",["pida","pidas","pida","pidamos","pidáis","pidan"]],["pensar","思う","B","m",["piense","pienses","piense","pensemos","penséis","piensen"]],["portarse","ふるまう","B","p",["me porte","te portes","se porte","nos portemos","os portéis","se porten"]],["reunirse","集まる","B","m",["me reúna","te reúnas","se reúna","nos reunamos","os reunáis","se reúnan"]],["sacar","(点を)取る","B","m",["saque","saques","saque","saquemos","saquéis","saquen"]],["salir","出かける","B","m",["salga","salgas","salga","salgamos","salgáis","salgan"]],["seguir","従う","B","m",["siga","sigas","siga","sigamos","sigáis","sigan"]],["ver","見る","B","m",["vea","veas","vea","veamos","veáis","vean"]],["vestirse","服を着る","B","m",["me vista","te vistas","se vista","nos vistamos","os vistáis","se vistan"]],["visitar","訪ねる","B","p",["visite","visites","visite","visitemos","visitéis","visiten"]]];
+const PERS=['yo(私)','tú(君)','él / ella(彼・彼女)','nosotros(私たち)','vosotros(君たち)','ellos(彼ら)'];
+let cq=null,cDone=false,cPrev='';
+const mastered=id=>(st.cm[id]||0)>=3;
+function citems(){const out=[];for(const [inf,ja,r,t,f] of CV){if(st.ck!=='all'&&t!==st.ck)continue;if(st.cr==='A'&&r!=='A')continue;
+  f.forEach((x,i)=>{if(!x)return;if(st.cp==='2'&&i!==2&&i!==5)return;out.push({id:inf+':'+i,inf,ja,t,i,ans:x,all:f})})}return out}
+function newCQ(){const items=citems().filter(x=>!mastered(x.id)&&x.id!==cPrev);const pool=items.length?items:citems().filter(x=>!mastered(x.id));
+  if(!pool.length)return null;const missed=pool.filter(x=>st.cmiss[x.id]);return (missed.length&&Math.random()<.5)?pick(missed):pick(pool)}
+const dots=id=>{const n=Math.min(st.cm[id]||0,3);return '●'.repeat(n)+'○'.repeat(3-n)};
+const nrm=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
+const noacc=s=>s.normalize('NFD').replace(/[\u0301\u0308]/g,'');
+function renderConj(){
+  const top=chips('ck',[['m','暗記が必要'],['p','パターンで作れる'],['all','全部']],st.ck)+chips('cr',[['A','Aランク(プリント)'],['AB','A+B(教科書も)']],st.cr)+chips('cp',[['2','él・ellos だけ'],['6','全部の主語']],st.cp)+chips('cv',[['q','練習'],['l','覚えた / まだ']],st.cv);
+  const items=citems(),mc=items.filter(x=>mastered(x.id)).length;
+  const sc=`<div class="score"><span>覚えた ${mc} / ${items.length}</span><span>3回正解で「覚えた」へ</span></div>`;
+  const tip=st.ck==='p'?`<p class="hint" style="margin-top:0">パターン：原形の -ar → e、-er / -ir → a。主語に合わせて -s / -mos / -is / -n を足す。</p>`:st.ck==='m'?`<p class="hint" style="margin-top:0">形が変わる動詞だけ。yo の形(tengo など)から作るものが多い。</p>`:'';
+  if(st.cv==='l'){
+    const yet=items.filter(x=>!mastered(x.id)),done=items.filter(x=>mastered(x.id));
+    const row=x=>`<li><b>${esc(x.inf)}・${esc(PERS[x.i].split('(')[0])}</b><span>${st.cmiss[x.id]&&!mastered(x.id)?'苦手 ':''}${dots(x.id)} ${mastered(x.id)||st.cm[x.id]?esc(x.ans):''}</span></li>`;
+    yet.sort((a,b)=>(st.cmiss[b.id]?1:0)-(st.cmiss[a.id]?1:0));
+    app.innerHTML=top+sc+`<h3 class="lh">まだ覚えていない(${yet.length})</h3><ul class="list">${yet.map(row).join('')||'<li>なし！</li>'}</ul>
+      <h3 class="lh">覚えた(${done.length})</h3><ul class="list">${done.map(row).join('')||'<li>まだありません</li>'}</ul>`;return}
+  if(!cq){cq=newCQ();cDone=false}
+  if(!cq){app.innerHTML=top+sc+`<div class="empty">この条件の形は全部「覚えた」になりました！<br>条件を変えて続けよう。</div>`;return}
+  app.innerHTML=top+tip+sc+`<div class="card"><div class="q">${esc(cq.inf)}</div><div class="sub">${esc(cq.ja)}・主語 <b>${esc(PERS[cq.i])}</b> の接続法は？<br>${dots(cq.id)}</div></div>
+   <input class="cin" id="cin" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="es" placeholder="ここに入力" enterkeyhint="go">
+   <div class="acc">${['á','é','í','ó','ú','ñ','ü'].map(a=>`<button data-acc="${a}">${a}</button>`).join('')}</div>
+   <div class="fb" id="fb"></div>
+   <div class="bar"><button class="next" id="csub">答える</button></div>`;
+  const inp=document.getElementById('cin');try{inp.focus({preventScroll:true})}catch(e){}
+}
+function csubmit(){
+  const inp=document.getElementById('cin');if(!inp||cDone)return;const v=nrm(inp.value);if(!v)return;
+  cDone=true;inp.readOnly=true;const ok=v===nrm(cq.ans);const accOnly=!ok&&noacc(v)===noacc(nrm(cq.ans));
+  if(ok){st.cm[cq.id]=(st.cm[cq.id]||0)+1}else{st.cmiss[cq.id]=1}
+  save();
+  const fb=document.getElementById('fb');
+  const allf=cq.all.map((x,i)=>x?(i===cq.i?'<b>'+esc(x)+'</b>':esc(x)):'').filter(Boolean).join(' / ');
+  fb.innerHTML=(ok?(mastered(cq.id)?'⭕ 正解！ 3回目なので「覚えた」に移動しました':'⭕ 正解！ '+dots(cq.id)):(accOnly?'🔺 アクセント記号が違います。正解は「'+esc(cq.ans)+'」':'❌ 正解は「'+esc(cq.ans)+'」'))
+    +`<br><span class="sub">${esc(cq.inf)} の接続法：${allf}</span>`+(cq.t==='p'&&!ok?`<br><span class="sub">パターン：${cq.inf.replace(/se$| cuenta$/,'').endsWith('ar')?'-ar なので e':'-er / -ir なので a'} の語尾</span>`:'');
+  fb.classList.add('show');inp.classList.add(ok?'ok':'ng');
+  const b=document.getElementById('csub');b.id='cnext';b.textContent='次へ →';
+  fb.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function cnext(){cPrev=cq?cq.id:'';cq=null;cDone=false;render()}
+app.addEventListener('keydown',e=>{if(e.target.id==='cin'&&e.key==='Enter'){e.preventDefault();cDone?cnext():csubmit()}});
+
 function next(){
   if(tab==='vocab')cur=vocabQ();else if(tab==='conj')cur=conjQ();
   else if(tab==='print')cur=st.part==6?p6Q():printQ();
